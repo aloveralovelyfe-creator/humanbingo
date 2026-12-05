@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Human Bingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fff7ec; --ink:#2b1d14; --muted:#7a6656;
+    --c1:#ff6b4a; --c2:#2f9e8f; --c3:#6c5ce7;
+    --accent:var(--c1); --cell:#ffffff; --line:#f1dcc4;
+    --win:#ffd23f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif}
+  body{min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-family:Fredoka,sans-serif;font-weight:700;margin:0;font-size:30px;letter-spacing:.5px}
+  .hidden{display:none!important}
+
+  /* Home */
+  .home{text-align:center;padding-top:28px}
+  .home h1{font-size:44px;line-height:1}
+  .home h1 span{color:var(--c1)}
+  .home p{color:var(--muted);margin:10px 0 26px;font-size:16px}
+  .pick{display:grid;gap:12px}
+  .pick button{border:0;border-radius:18px;padding:20px;font:700 22px Fredoka,sans-serif;color:#fff;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+  .pick button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.15)}
+  .reveal{background:#fff;border-radius:22px;padding:22px;margin-bottom:16px;border:3px solid var(--accent)}
+  .rlabel{font:600 15px Fredoka,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .rcard{font:700 56px Fredoka,sans-serif;color:var(--accent);line-height:1.1;margin-top:4px}
+  .reveal.spin .rcard{animation:pop .5s ease}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+  #startBtn{background:var(--accent)}
+  .how{margin-top:26px;text-align:left;background:#fff;border-radius:16px;padding:14px 18px;font-size:14.5px;line-height:1.5;border:2px dashed var(--line)}
+  .how b{color:var(--ink)}
+
+  /* Game header */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .tag{background:var(--accent);color:#fff;border-radius:999px;padding:5px 12px;font:600 14px Fredoka,sans-serif}
+  .stats{display:flex;gap:8px;margin:10px 0 12px}
+  .stat{flex:1;background:#fff;border-radius:14px;padding:8px 10px;text-align:center;border:2px solid var(--line)}
+  .stat b{display:block;font:700 22px Fredoka,sans-serif;color:var(--accent)}
+  .stat span{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+
+  /* Grid */
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--accent);padding:6px;border-radius:18px}
+  .cell{position:relative;aspect-ratio:1/1.15;background:var(--cell);border-radius:11px;padding:15px 4px 5px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11.5px;line-height:1.22;font-weight:700;cursor:pointer;overflow:hidden;border:0;color:var(--ink);font-family:Nunito,sans-serif}
+  .cell .num{position:absolute;top:4px;left:6px;font:600 10px Fredoka,sans-serif;color:var(--muted)}
+  .cell.filled{color:#fff;background-size:cover;background-position:center}
+  .cell.filled::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.75),rgba(0,0,0,0) 60%)}
+  .cell.filled .q{display:none}
+  .cell .nm{position:absolute;left:4px;right:4px;bottom:5px;z-index:1;font:600 12px Fredoka,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cell.filled .num{color:#fff;z-index:1;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+  .cell.win{box-shadow:inset 0 0 0 3px var(--win)}
+  @media(min-width:430px){.cell{font-size:12.5px}}
+
+  .actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .btn{flex:1;border:0;border-radius:14px;padding:12px 10px;font:600 15px Fredoka,sans-serif;cursor:pointer;background:#fff;color:var(--ink);border:2px solid var(--line);min-width:120px}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.danger{color:#c0392b}
+  .tiny{font-size:12.5px;color:var(--muted);text-align:center;margin-top:12px}
+
+  /* Modal */
+  .modal{position:fixed;inset:0;background:rgba(30,20,10,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+  .sheet{background:#fff;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .2s ease}
+  @keyframes up{from{transform:translateY(40px);opacity:.4}}
+  .sheet .label{font:600 13px Fredoka,sans-serif;color:var(--accent);text-transform:uppercase;letter-spacing:.6px}
+  .sheet h2{font:600 21px Fredoka,sans-serif;margin:4px 0 14px;line-height:1.25}
+  .photo{width:100%;aspect-ratio:4/3;border-radius:16px;background:#f6efe6 center/cover no-repeat;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;cursor:pointer;flex-direction:column;gap:6px}
+  .photo.has{border-style:solid;border-color:transparent}
+  .photo.has *{display:none}
+  .photo .cam{font-size:34px}
+  .sheet input[type=text]{width:100%;margin-top:12px;padding:13px 14px;border-radius:12px;border:2px solid var(--line);font:700 16px Nunito,sans-serif;outline:none}
+  .sheet input[type=text]:focus{border-color:var(--accent)}
+  .warn{color:#b9770e;font-size:13px;font-weight:700;margin-top:6px;min-height:1em}
+
+  /* Toast */
+  .toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);opacity:0;background:var(--win);color:var(--ink);font:700 44px Fredoka,sans-serif;padding:16px 34px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.25);pointer-events:none;transition:.25s;z-index:30;text-align:center}
+  .toast small{display:block;font-size:16px;font-weight:600}
+  .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HOME -->
+  <section id="home" class="home">
+    <h1>Human <span>Bingo</span></h1>
+    <p>Find people who fit each square, snap a photo, write their name.</p>
+    <div class="reveal" id="reveal">
+      <div class="rlabel">You got</div>
+      <div class="rcard" id="rcard">Card ?</div>
+    </div>
+    <div class="pick">
+      <button id="startBtn">Let's go!</button>
+    </div>
+    <div class="how">
+      <b>How to play</b><br>
+      1. Tap a square.<br>
+      2. Find someone who fits <b>everything</b> in that square.<br>
+      3. Take a photo with them and type their name.<br>
+      4. Fill a whole row, column or diagonal for <b>BINGO</b>. Go for the full card!
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="hidden">
+    <div class="top">
+      <h1>Human Bingo</h1>
+      <span class="tag" id="cardTag">Card 1</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sFilled">0/16</b><span>Found</span></div>
+      <div class="stat"><b id="sBingo">0</b><span>Bingos</span></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="actions">
+      <button class="btn primary" id="saveImg">Save card as image</button>
+    </div>
+    <div class="actions">
+      <button class="btn danger" id="resetBtn">Clear this card</button>
+    </div>
+    <p class="tiny">Your progress saves on this phone automatically.</p>
+  </section>
+</div>
+
+<!-- MODAL -->
+<div class="modal hidden" id="modal">
+  <div class="sheet">
+    <div class="label" id="mLabel">Square 1</div>
+    <h2 id="mPrompt"></h2>
+    <label class="photo" id="photoBox">
+      <span class="cam">📷</span>
+      <span>Tap to take / choose photo</span>
+      <input type="file" accept="image/*" id="fileIn" hidden>
+    </label>
+    <input type="text" id="nameIn" placeholder="Their name" autocomplete="off" maxlength="40">
+    <div class="warn" id="warn"></div>
+    <div class="actions">
+      <button class="btn" id="mCancel">Cancel</button>
+      <button class="btn primary" id="mSave">Save</button>
+    </div>
+    <div class="actions">
+      <button class="btn danger" id="mClear">Clear this square</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">BINGO!<small>Keep going!</small></div>
+
+<script>
+const CARDS = {
+  1: [
+    "From Hope West and went overseas this year",
+    "Has a December birthday and is the eldest child",
+    "Has been to Japan",
+    "Eats durian and from Hope Axis",
+    "Plays an instrument and serves in a ministry",
+    "Ran 5km+ this year",
+    "From Ablaze or Ignite and learned a new skill this year",
+    "Started a new job this year",
+    "Can recite Philippians 4:6",
+    "First time at this event and was born outside Singapore",
+    "Been to more than 5 countries",
+    "Drinks Kopi O Kosong",
+    "Morning person and born in Singapore",
+    "Did mentoring this month",
+    "Has been in church 12+ years",
+    "Has a driving license and stays in the East"
+  ],
+  2: [
+    "From Hope East and loves to read",
+    "Went for a mission trip this year",
+    "Can recite Psalm 23",
+    "Can play a sport",
+    "From Hope in NTP and can sing",
+    "Prefers teh and sleeps before 11pm",
+    "Brought a friend to church this year",
+    "Joined the ministry this year",
+    "Loves to cook and from Hope in Axis",
+    "Family member received Christ this year",
+    "Can play an instrument",
+    "Read more than 7 books of the Bible this year",
+    "Is the eldest child",
+    "In this ministry for 5+ years",
+    "Lives in the West and a night owl",
+    "Speaks a dialect and was born in Singapore"
+  ],
+  3: [
+    "From Hope West and has been to Thailand",
+    "Dreams a lot",
+    "Can't take spicy food",
+    "Moved house this year",
+    "Has been on a mission trip and from Hope in NTP",
+    "Did a new adventure this year",
+    "First time at this event",
+    "A Gen Z and loves to pray",
+    "Did exercise recently",
+    "Picked up a new hobby",
+    "First Christian in the family",
+    "Knows how to swim and from the North or North East",
+    "Started a new job/school this year",
+    "Can recite Matthew 28:19-20",
+    "Led someone to salvation this year",
+    "Find Pastor Michael and take a selfie with a heart sign"
+  ]
+};
+const COLORS = {1:"#ff6b4a",2:"#2f9e8f",3:"#6c5ce7"};
+const LINES = [];
+for(let r=0;r<4;r++) LINES.push([0,1,2,3].map(c=>r*4+c));
+for(let c=0;c<4;c++) LINES.push([0,1,2,3].map(r=>r*4+c));
+LINES.push([0,5,10,15],[3,6,9,12]);
+
+const $ = id => document.getElementById(id);
+let card = null, state = [], current = -1, pendingPhoto = null, lastBingos = 0;
+
+/* storage (wrapped: some browsers block it) */
+const mem = {};
+function load(k){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; }catch(e){ return mem[k] || null; } }
+function save(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ mem[k]=v; return false; } }
+
+function openCard(n){
+  card = n;
+  document.documentElement.style.setProperty('--accent', COLORS[n]);
+  state = load('hb_card_'+n) || Array.from({length:16},()=>({name:"",photo:""}));
+  $('cardTag').textContent = 'Card '+n;
+  $('home').classList.add('hidden'); $('game').classList.remove('hidden');
+  lastBingos = countBingos().length;
+  render();
+}
+
+function isDone(i){ return !!(state[i].photo && state[i].name.trim()); }
+function countBingos(){ return LINES.filter(l=>l.every(isDone)); }
+
+function render(){
+  const g = $('grid'); g.innerHTML = '';
+  const wins = new Set(countBingos().flat());
+  CARDS[card].forEach((q,i)=>{
+    const b = document.createElement('button');
+    b.className = 'cell' + (isDone(i)?' filled':'') + (wins.has(i)?' win':'');
+    if(isDone(i)) b.style.backgroundImage = `url(${state[i].photo})`;
+    b.innerHTML = `<span class="num">${i+1}</span><span class="q"></span>` + (isDone(i)?`<span class="nm"></span>`:'');
+    b.querySelector('.q').textContent = q;
+    if(isDone(i)) b.querySelector('.nm').textContent = state[i].name;
+    b.onclick = ()=>openSquare(i);
+    g.appendChild(b);
+  });
+  const filled = state.filter((_,i)=>isDone(i)).length;
+  $('sFilled').textContent = filled+'/16';
+  $('sBingo').textContent = countBingos().length;
+}
+
+function openSquare(i){
+  current = i; pendingPhoto = state[i].photo || null;
+  $('mLabel').textContent = 'Square '+(i+1);
+  $('mPrompt').textContent = CARDS[card][i];
+  $('nameIn').value = state[i].name || '';
+  $('warn').textContent = '';
+  setPhotoBox();
+  $('mClear').classList.toggle('hidden', !state[i].photo && !state[i].name);
+  $('modal').classList.remove('hidden');
+}
+function setPhotoBox(){
+  const pb = $('photoBox');
+  if(pendingPhoto){ pb.style.backgroundImage = `url(${pendingPhoto})`; pb.classList.add('has'); }
+  else { pb.style.backgroundImage = ''; pb.classList.remove('has'); }
+}
+function closeModal(){ $('modal').classList.add('hidden'); $('fileIn').value=''; }
+
+/* shrink photos so 16 fit in phone storage */
+function shrink(file){
+  return new Promise((res,rej)=>{
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = ()=>{
+      const max = 480, s = Math.min(1, max/Math.max(img.width,img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg',0.72));
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
+
+$('fileIn').onchange = async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{ pendingPhoto = await shrink(f); setPhotoBox(); }
+  catch(err){ $('warn').textContent = "Couldn't read that photo, try another one."; }
+};
+$('nameIn').oninput = ()=>{
+  const n = $('nameIn').value.trim().toLowerCase();
+  const dup = n && state.findIndex((s,i)=>i!==current && s.name.trim().toLowerCase()===n);
+  $('warn').textContent = (dup!==false && dup>-1) ? `Heads up: you already used ${$('nameIn').value.trim()} for square ${dup+1}.` : '';
+};
+$('mSave').onclick = ()=>{
+  const name = $('nameIn').value.trim();
+  if(!pendingPhoto){ $('warn').textContent = 'Add a photo first 📷'; return; }
+  if(!name){ $('warn').textContent = 'Type their name too ✍️'; return; }
+  state[current] = {name, photo:pendingPhoto};
+  if(!save('hb_card_'+card, state)) $('warn').textContent = '';
+  closeModal(); render(); checkBingo();
+};
+$('mCancel').onclick = closeModal;
+$('mClear').onclick = ()=>{
+  state[current] = {name:"",photo:""}; save('hb_card_'+card, state);
+  closeModal(); lastBingos = countBingos().length; render();
+};
+$('modal').onclick = e=>{ if(e.target.id==='modal') closeModal(); };
+
+function checkBingo(){
+  const n = countBingos().length;
+  const full = state.every((_,i)=>isDone(i));
+  if(full) toast('FULL CARD!','You found everyone 🎉');
+  else if(n > lastBingos) toast('BINGO!','Keep going for the full card!');
+  lastBingos = n;
+}
+function toast(big, small){
+  const t = $('toast'); t.innerHTML = big+'<small>'+small+'</small>';
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* reset needs a second tap instead of a pop-up dialog */
+let resetArmed = false;
+$('resetBtn').onclick = ()=>{
+  if(!resetArmed){ resetArmed = true; $('resetBtn').textContent = 'Tap again to clear everything'; setTimeout(()=>{resetArmed=false; $('resetBtn').textContent='Clear this card';},3000); return; }
+  state = Array.from({length:16},()=>({name:"",photo:""})); save('hb_card_'+card, state);
+  resetArmed = false; $('resetBtn').textContent = 'Clear this card'; lastBingos = 0; render();
+};
+
+/* export finished card as one image */
+function loadImg(src){ return new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; }); }
+function wrap(ctx, text, x, y, maxW, lh){
+  const words = text.split(' '); let line = '', lines = [];
+  words.forEach(w=>{ const t = line ? line+' '+w : w; if(ctx.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t; });
+  lines.push(line);
+  const start = y - (lines.length-1)*lh/2;
+  lines.forEach((l,k)=>ctx.fillText(l, x, start + k*lh));
+}
+$('saveImg').onclick = async ()=>{
+  const W = 1080, pad = 40, gap = 14, top = 190, cw = (W - pad*2 - gap*3)/4, ch = cw*1.15;
+  const H = top + ch*4 + gap*3 + pad + 60;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff7ec'; x.fillRect(0,0,W,H);
+  x.fillStyle = COLORS[card];
+  x.font = '700 72px Fredoka, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  x.fillText('Human Bingo', pad, 100);
+  x.fillStyle = '#7a6656'; x.font = '700 32px Nunito, sans-serif';
+  x.fillText(`Card ${card}  ·  ${state.filter((_,i)=>isDone(i)).length}/16 found  ·  ${countBingos().length} bingo${countBingos().length===1?'':'s'}`, pad, 152);
+  const wins = new Set(countBingos().flat());
+  for(let i=0;i<16;i++){
+    const cx = pad + (i%4)*(cw+gap), cy = top + Math.floor(i/4)*(ch+gap);
+    x.save(); x.beginPath(); x.roundRect(cx,cy,cw,ch,20); x.clip();
+    if(isDone(i)){
+      const im = await loadImg(state[i].photo);
+      if(im){ const s = Math.max(cw/im.width, ch/im.height); x.drawImage(im, cx+(cw-im.width*s)/2, cy+(ch-im.height*s)/2, im.width*s, im.height*s); }
+      const g = x.createLinearGradient(0,cy+ch*.4,0,cy+ch); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.8)');
+      x.fillStyle = g; x.fillRect(cx,cy,cw,ch);
+      x.fillStyle = '#fff'; x.font = '600 30px Fredoka, sans-serif'; x.textAlign = 'center';
+      let nm = state[i].name; while(x.measureText(nm).width > cw-20 && nm.length>3) nm = nm.slice(0,-2)+'…';
+      x.fillText(nm, cx+cw/2, cy+ch-22);
+    } else {
+      x.fillStyle = '#fff'; x.fillRect(cx,cy,cw,ch);
+      x.fillStyle = '#2b1d14'; x.font = '700 22px Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      wrap(x, CARDS[card][i], cx+cw/2, cy+ch/2, cw-24, 27);
+      x.textBaseline = 'alphabetic';
+    }
+    x.restore();
+    if(wins.has(i)){ x.strokeStyle = '#ffd23f'; x.lineWidth = 8; x.beginPath(); x.roundRect(cx+4,cy+4,cw-8,ch-8,17); x.stroke(); }
+  }
+  c.toBlob(async blob=>{
+    const file = new File([blob], `human-bingo-card-${card}.png`, {type:'image/png'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file], title:'Human Bingo'}); return; }catch(e){ if(e.name==='AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+  }, 'image/png');
+};
+
+/* Each phone gets a random card the first time, and keeps it if they rescan.
+   ?card=1/2/3 in the link forces a specific card (for organisers/testing). */
+const qp = +new URLSearchParams(location.search).get('card');
+let assigned = CARDS[qp] ? qp : load('hb_assigned');
+const firstTime = !CARDS[assigned];
+if(firstTime){ assigned = 1 + Math.floor(Math.random()*3); }
+save('hb_assigned', assigned);
+document.documentElement.style.setProperty('--accent', COLORS[assigned]);
+$('rcard').textContent = 'Card ' + assigned;
+$('reveal').classList.add('spin');
+$('startBtn').onclick = ()=>openCard(assigned);
+if(!firstTime && !CARDS[qp]) openCard(assigned);
+</script>
+</body>
+</html>
